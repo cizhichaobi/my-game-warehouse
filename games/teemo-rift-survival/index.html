@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#173b2b">
-<title>提莫峡谷大冒险 V1.4 · Teemo Rift Survival</title>
+<title>提莫峡谷大冒险 V1.4 · 晶石峡谷</title>
 <style>
 :root{color-scheme:dark;--gold:#e9c875;--gold2:#fff0b5;--forest:#10291f;--jade:#28543b;--cream:#fff4d6}
 *{box-sizing:border-box}
@@ -39,6 +39,13 @@ button.secondary{background:linear-gradient(#315b43,#183727);color:#f5edce;borde
 .hidden{display:none!important}
 #mute{position:absolute;right:5%;bottom:8%;pointer-events:auto;background:linear-gradient(145deg,#183a2b,#0e2119);color:#f7e8b7;border:1px solid #d9bd6c99;border-radius:50px;padding:8px 12px;font-size:12px;font-weight:800;box-shadow:0 4px 12px #07130d88}
 @media(min-width:700px){#shell{border:1px solid #d9bd6c88;border-radius:17px}}
+html,body{background:radial-gradient(ellipse at 52% 42%,#1b3d44,#09131b 70%)}
+#shell{background:#182f35;box-shadow:0 0 0 1px #9b84516b,0 0 0 5px #101e25,0 18px 65px #000b}
+.overlay{background:linear-gradient(175deg,#0c1b2a22,#0c1d31a6);backdrop-filter:none}
+.panel{background:linear-gradient(155deg,#192f39f7,#0d1b2bf5);border-color:#a88c55;border-radius:5px}
+.logo{color:#fff0c3;text-shadow:0 2px #553d24,0 5px 18px #030f19}
+.pill,#pause,#mute{background:linear-gradient(145deg,#162e39f2,#0c1926ef);border-color:#bd9e686e;border-radius:5px}
+.teemo-badge{background:radial-gradient(circle at 50% 35%,#779677,#315750 68%,#132630);border-color:#c3a36a}
 </style>
 </head>
 <body>
@@ -261,91 +268,119 @@ function update(dt){
  updateHud();
 }
 function rounded(x,y,w,h,r,fill){ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+const terrain = document.createElement('canvas');
+terrain.width = W * 2;
+terrain.height = H * 2;
+
+function paintTerrain(g) {
+  g.scale(2, 2);
+  const ink = (points, color) => {
+    g.beginPath();
+    points.forEach(([x,y],i) => i ? g.lineTo(x,y) : g.moveTo(x,y));
+    g.closePath();
+    g.fillStyle = color;
+    g.fill();
+  };
+  const oval = (x,y,rx,ry,color) => {
+    g.beginPath(); g.ellipse(x,y,rx,ry,0,0,Math.PI*2);
+    g.fillStyle=color; g.fill();
+  };
+  const route = (start, curves) => {
+    const path = new Path2D();
+    path.moveTo(...start);
+    for (const curve of curves) path.bezierCurveTo(...curve);
+    return path;
+  };
+  const shade = (x,y,r,color) => {
+    const gradient=g.createRadialGradient(x,y,0,x,y,r);
+    gradient.addColorStop(0,color); gradient.addColorStop(1,'#0000');
+    return gradient;
+  };
+  const stroke = (path,width,color) => {
+    g.lineWidth=width; g.strokeStyle=color; g.stroke(path);
+  };
+  const ground=g.createLinearGradient(0,0,W,H);
+  ground.addColorStop(0,'#344e43'); ground.addColorStop(.5,'#23483f');
+  ground.addColorStop(1,'#182f35'); g.fillStyle=ground; g.fillRect(0,0,W,H);
+  for(let i=0;i<4300;i++){
+    const x=randStatic(i+11,0,W),y=randStatic(i+5811,0,H);
+    oval(x,y,randStatic(i+10841,1,8),1.4,i%2?'#a6bc7130':'#0e291e37');
+  }
+
+  const river=route([-45,224],[[83,233,101,349,210,390],[307,433,343,531,496,546]]);
+  const lanes=[
+    route([87,720],[[24,655,28,523,45,403],[68,255,16,151,138,99],[195,73,286,72,357,96]]),
+    route([87,720],[[112,579,189,499,224,405],[254,312,278,201,357,96]]),
+    route([87,720],[[180,748,311,721,378,650],[450,570,391,407,407,300],[421,215,426,136,357,96]])
+  ];
+  g.lineCap='round';
+  stroke(river,103,'#122f33'); stroke(river,88,'#52645b');
+  stroke(river,77,'#234d57'); stroke(river,65,'#28616c');
+  for(let i=0;i<240;i++){
+    const x=randStatic(i+900,0,W),y=randStatic(i+1900,170,600);
+    g.lineWidth=58;
+    if(!g.isPointInStroke(river,x*2,y*2))continue;
+    oval(x,y,randStatic(i+2720,3,13),.8,i%2?'#a9e4cf67':'#123a51aa');
+  }
+
+  for(const lane of lanes){
+    stroke(lane,59,'#172e29'); stroke(lane,52,'#59695a');
+    stroke(lane,44,'#858573'); stroke(lane,34,'#918d78');
+  }
+  for(let y=69;y<747;y+=10){
+    for(let x=20;x<W-19;x+=13){
+      const px=x+randStatic(x*y,0,7),py=y+randStatic(x+y,0,6);
+      g.lineWidth=39;
+      if(!lanes.some(lane=>g.isPointInStroke(lane,px*2,py*2))) continue;
+      ink([[px-6,py],[px-4,py-4],[px+4,py-4],[px+7,py],[px+4,py+4],[px-5,py+4]],
+        (x+y)%3?'#d4ccb134':'#2c403440');
+    }
+  }
+
+  const groves=[[129,175],[212,148],[308,232],[358,323],[113,456],[145,543],[276,561],[281,657],[327,469]];
+  for(const [x,y] of groves){
+    oval(x,y,58,36,shade(x,y,58,'#071e23bb'));
+    for(let i=0;i<21;i++){
+      const px=x+randStatic(x*y+i,-40,40),py=y+randStatic(x+y+i,-44,38);
+      g.lineWidth=56;
+      if(lanes.some(lane=>g.isPointInStroke(lane,px*2,py*2))||g.isPointInStroke(river,px*2,py*2)) continue;
+      const s=randStatic(px+py,5,14);
+      oval(px+4,py+5,s*1.2,s*.54,'#0b2226a0');
+      ink([[px-s,py],[px,py-s*1.85],[px+s,py],[px,py+s*.38]],'#17493e');
+      ink([[px-s,py],[px,py-s*1.85],[px+s*.25,py-s*.2],[px,py+s*.38]],i%2?'#3e765a':'#326750');
+      ink([[px-s*.59,py-s*.49],[px,py-s*1.85],[px+s*.32,py-s*.59],[px,py-s*.38]],'#79a278');
+    }
+  }
+  for(const [x,y,color,halo,scale] of [
+    [87,720,'#a6eeff','#52bfeea0',1.35],[357,96,'#ffc890','#fc765f90',1.35],
+    [47,490,'#a6eeff','#52bfeea0',.62],[185,492,'#a6eeff','#52bfeea0',.62],
+    [284,237,'#ffc890','#fc765f90',.62],[409,306,'#ffc890','#fc765f90',.62]
+  ]){
+    g.save(); g.translate(x,y); g.scale(scale,scale);
+    oval(2,8,34,17,'#14262b'); oval(0,3,32,15,'#657975');
+    oval(0,1,28,12,'#a59c7d'); oval(0,1,22,9,'#263b42');
+    oval(0,0,44,29,shade(0,0,44,halo));
+    ink([[-11,-9],[1,-38],[13,-13],[2,4]],color);
+    ink([[1,-38],[13,-13],[2,4],[4,-14]],'#2a51658f');
+    g.restore();
+  }
+  const edge=g.createRadialGradient(225,405,178,225,405,458);
+  edge.addColorStop(0,'#07121a00'); edge.addColorStop(1,'#06111ed4');
+  g.fillStyle=edge; g.fillRect(0,0,W,H);
+}
+paintTerrain(terrain.getContext('2d'));
+
 function drawMap(){
- // Saturated, hand-painted cartoon Summoner's Rift ground
- const ground=ctx.createLinearGradient(0,0,W,H);
- ground.addColorStop(0,'#4b8050');ground.addColorStop(.48,'#376c43');ground.addColorStop(1,'#244f35');
- ctx.fillStyle=ground;ctx.fillRect(0,0,W,H);
-
- // Soft terrain light and mossy patches
- for(let i=0;i<95;i++){
-   const x=randStatic(i+5,0,W),y=randStatic(i+19,0,H),r=randStatic(i+31,12,46);
-   const g=ctx.createRadialGradient(x,y,1,x,y,r);
-   g.addColorStop(0,i%2?'#a4bd68':'#7eaa5b');g.addColorStop(1,'#4a824b00');
-   ctx.globalAlpha=.14;ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
- }
- ctx.globalAlpha=1;
-
- // River winding along the left side with layered banks
- ctx.save();
- ctx.lineCap='round';ctx.lineJoin='round';
- ctx.strokeStyle='#254c3e';ctx.lineWidth=126;ctx.beginPath();
- ctx.moveTo(-65,80);ctx.bezierCurveTo(115,130,5,260,94,360);ctx.bezierCurveTo(165,450,5,550,75,850);ctx.stroke();
- ctx.strokeStyle='#b0a77a';ctx.lineWidth=111;ctx.stroke();
- ctx.strokeStyle='#4a9c9a';ctx.lineWidth=96;ctx.stroke();
- ctx.strokeStyle='#75c5b2';ctx.lineWidth=3;ctx.globalAlpha=.45;ctx.setLineDash([13,18]);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
- for(let i=0;i<17;i++){
-   const x=randStatic(i+90,4,145),y=randStatic(i+120,70,760);
-   ctx.strokeStyle='#b4e4c7';ctx.globalAlpha=.22;ctx.lineWidth=2;
-   ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+18,y-6,x+35,y+2);ctx.stroke();
- }
- ctx.restore();ctx.globalAlpha=1;
-
- // Main pale stone lane, layered like a MOBA map
- const lane=()=>{
-   ctx.beginPath();ctx.moveTo(-55,690);
-   ctx.bezierCurveTo(95,610,285,610,505,475);
-   ctx.bezierCurveTo(550,420,345,300,210,185);
-   ctx.bezierCurveTo(145,130,205,55,300,-40);
- };
- ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
- ctx.strokeStyle='#1d432f';ctx.lineWidth=128;lane();ctx.stroke();
- ctx.strokeStyle='#7d8668';ctx.lineWidth=116;lane();ctx.stroke();
- const stone=ctx.createLinearGradient(0,180,360,730);
- stone.addColorStop(0,'#d0c59a');stone.addColorStop(.5,'#b8b18a');stone.addColorStop(1,'#8f9874');
- ctx.strokeStyle=stone;ctx.lineWidth=101;lane();ctx.stroke();
- ctx.strokeStyle='#e4d7ad';ctx.lineWidth=3;ctx.globalAlpha=.65;ctx.setLineDash([3,18]);lane();ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
- // Decorative paving seams
- for(let i=0;i<24;i++){
-   const x=randStatic(i+201,15,W-15),y=randStatic(i+251,120,H-80);
-   ctx.globalAlpha=.19;ctx.strokeStyle=i%2?'#f4e5b8':'#53684d';ctx.lineWidth=1.5;
-   ctx.beginPath();ctx.moveTo(x-7,y-3);ctx.lineTo(x+8,y+3);ctx.stroke();
- }
- ctx.restore();ctx.globalAlpha=1;
-
- // Brush clusters: dark base + layered leaves
- for(let i=0;i<22;i++){
-   const x=randStatic(i+301,8,W-8),y=randStatic(i+351,45,H-45),r=randStatic(i+371,15,29);
-   ctx.fillStyle='#173e2b';ctx.beginPath();ctx.ellipse(x,y+5,r*1.18,r*.75,0,0,Math.PI*2);ctx.fill();
-   for(let j=0;j<5;j++){
-     const a=j*Math.PI*2/5,xx=x+Math.cos(a)*r*.45,yy=y+Math.sin(a)*r*.35;
-     ctx.fillStyle=j%2?'#397b42':'#4c914b';ctx.beginPath();ctx.ellipse(xx,yy,r*.48,r*.34,a,0,Math.PI*2);ctx.fill();
-     ctx.fillStyle='#8bbd60';ctx.globalAlpha=.55;ctx.beginPath();ctx.ellipse(xx-r*.12,yy-r*.1,r*.18,r*.1,a,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
-   }
- }
- // Grass blades and tiny flowers
- for(let i=0;i<145;i++){
-   const x=randStatic(i+401,5,W-5),y=randStatic(i+451,8,H-8),h=randStatic(i+471,4,11);
-   ctx.strokeStyle=i%3?'#a6c96d':'#d0d77d';ctx.globalAlpha=.36;ctx.lineWidth=1.5;
-   ctx.beginPath();ctx.moveTo(x,y+4);ctx.quadraticCurveTo(x-3,y-h*.5,x-2,y-h);ctx.moveTo(x+2,y+4);ctx.quadraticCurveTo(x+5,y-h*.6,x+4,y-h);ctx.stroke();
-   if(i%19===0){ctx.fillStyle='#f4df9b';ctx.beginPath();ctx.arc(x,y-5,2.2,0,Math.PI*2);ctx.fill()}
- }
- ctx.globalAlpha=1;
-
- // Ancient rune stones and lane-side lanterns
- for(let i=0;i<7;i++){
-   const x=randStatic(i+511,35,W-35),y=randStatic(i+551,90,H-90);
-   ctx.fillStyle='#1b3d2d88';ctx.beginPath();ctx.ellipse(x+3,y+8,17,9,0,0,Math.PI*2);ctx.fill();
-   ctx.fillStyle='#777f69';ctx.beginPath();ctx.roundRect(x-12,y-9,24,18,5);ctx.fill();
-   ctx.strokeStyle='#d0bd86';ctx.lineWidth=2;ctx.stroke();
-   ctx.fillStyle='#a6bb7b';ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill();
- }
- // Edge vignette and ornate boundary
- const vignette=ctx.createRadialGradient(W/2,H/2,210,W/2,H/2,510);
- vignette.addColorStop(0,'#06180a00');vignette.addColorStop(1,'#07180d66');
- ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);
- ctx.strokeStyle='#e2d18a66';ctx.lineWidth=3;ctx.strokeRect(5,5,W-10,H-10);
- ctx.strokeStyle='#183c2b';ctx.lineWidth=1;ctx.strokeRect(10,10,W-20,H-20);
+  ctx.drawImage(terrain,0,0,W,H);
+  const t=performance.now()/1000;
+  for(let i=0;i<25;i++){
+    const x=(randStatic(i+411,0,W)+t*(2+i%3))%W;
+    const y=(randStatic(i+991,0,H)+Math.sin(t+i)*5+H)%H;
+    ctx.globalAlpha=.12+.35*Math.pow(Math.sin(t*.8+i),2);
+    ctx.fillStyle=i%3?'#e6edab':'#9cf5dd';
+    ctx.beginPath(); ctx.arc(x,y,i%4===0?1.6:.8,0,Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha=1;
 }
 function randStatic(n,a,b){let v=Math.sin(n*127.1)*43758.5453;v-=Math.floor(v);return a+v*(b-a)}
 function drawTeemo(x,y){
