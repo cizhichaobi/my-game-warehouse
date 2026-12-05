@@ -88,6 +88,8 @@ html,body{background:radial-gradient(ellipse at 52% 42%,#1b3d44,#09131b 70%)}
   <div class="desc">11种英雄技能从开局随机来袭！<br>扇形箭雨、回旋法球、弹跳炸弹与延迟陨石轮番登场。<br>贴身闪避还能获得额外分数！<br>你有 <b>3</b> 颗心，准备好出发了吗？</div>
   <div class="stats"><span>♥ 3条生命</span><span>✦ 11种技能</span><span>⌁ 弹幕递增</span></div>
   <button class="action" id="startBtn">开始游戏</button>
+  <button class="action secondary" id="audioPreview">试听音效</button>
+  <div id="audioStatus" role="status"></div>
   <div style="color:#dbe7c8aa;font-size:10px;margin-top:14px">移动：WASD / 方向键 / 触屏拖动</div>
  </div>
 </div>
@@ -149,12 +151,12 @@ const audioCues={
  start:[[392,392,.16,.08,'triangle'],[587,587,.24,.07,'sine',.095]],
  end:[[392,349,.18,.09,'triangle'],[294,262,.24,.085,'triangle',.15],[196,147,.55,.085,'sine',.34]]
 };
-function unlockAudio(){
- if(!audioOn)return;
+async function unlockAudio(){
+ if(!audioOn)return false;
  try{
    if(!audioCtx){
      const Audio=window.AudioContext||window.webkitAudioContext;
-     if(!Audio)return;
+     if(!Audio)return false;
      audioCtx=new Audio();
      const samples=Math.ceil(audioCtx.sampleRate*.4);
      noiseBuffer=audioCtx.createBuffer(1,samples,audioCtx.sampleRate);
@@ -169,11 +171,12 @@ function unlockAudio(){
      musicBus.connect(compressor);
      compressor.connect(masterBus);
      masterBus.connect(audioCtx.destination);
-     effectsBus.gain.value=.82;
+     effectsBus.gain.value=1.3;
    }
    masterBus.gain.setTargetAtTime(1,audioCtx.currentTime,.012);
-   if(audioCtx.state!=='running')audioCtx.resume().catch(()=>{});
- }catch(error){/* Unsupported audio must never block play. */}
+   if(audioCtx.state!=='running')await audioCtx.resume();
+   return audioCtx.state==='running'&&audioOn;
+ }catch(error){return false}
 }
 function tone(bus, time, from, to, duration, volume, type, delay=0){
  const start=time+delay,end=start+duration;
@@ -259,10 +262,11 @@ function floatText(x,y,text,color='#ffe6a0',life=0.95){floatingTexts.push({x,y,t
 function milestoneCheck(){const marks=[30,60,90,120,180,240,300];while(milestoneIndex<marks.length&&elapsed>=marks[milestoneIndex]){const s=marks[milestoneIndex];floatText(W/2,H*.34,`坚持 ${s} 秒！`,'#fff0ad',1.45);cue('milestone');milestoneIndex++}}
 function startGame(){
  state='playing';elapsed=0;score=0;bonusScore=0;hp=3;invuln=0;spawnTimer=.18;milestoneIndex=0;openingIndex=0;impacts=[];hazards=[];particles=[];warnings=[];floatingTexts=[];player.x=W/2;player.y=H-145;player.tx=player.x;player.ty=player.y;player.moving=false;player.facing=1;
- ui.start.classList.add('hidden');ui.paused.classList.add('hidden');ui.over.classList.add('hidden');updateHud();unlockAudio();musicStep=0;lastCue.clear();nextDodgeCue=0;musicStart();cue('start');last=performance.now();
+ ui.start.classList.add('hidden');ui.paused.classList.add('hidden');ui.over.classList.add('hidden');updateHud();musicStep=0;lastCue.clear();nextDodgeCue=0;
+ unlockAudio().then(ready=>{if(ready&&state==='playing'){musicStart();cue('start')}});last=performance.now();
 }
 function pauseGame(){if(state!=='playing')return;state='paused';ui.paused.classList.remove('hidden');musicStop()}
-function resumeGame(){if(state!=='paused')return;state='playing';ui.paused.classList.add('hidden');last=performance.now();unlockAudio();musicStart()}
+function resumeGame(){if(state!=='paused')return;state='playing';ui.paused.classList.add('hidden');last=performance.now();unlockAudio().then(ready=>{if(ready&&state==='playing')musicStart()})}
 function endGame(){state='over';musicStop();cue('end');best=Math.max(best,score);localStorage.setItem('teemoBest',best);$('finalScore').textContent='得分 '+score;$('bestScore').textContent='最高分 '+best;$('survived').textContent='你在峡谷坚持了 '+format(elapsed);ui.over.classList.remove('hidden')}
 function spawnPoint(){
  const edge=Math.random();
@@ -786,12 +790,28 @@ canvas.addEventListener('pointerup',()=>pointer=null);canvas.addEventListener('p
 $('startBtn').onclick=startGame;$('againBtn').onclick=startGame;$('restartPause').onclick=startGame;$('resumeBtn').onclick=resumeGame;
 $('homeBtn').onclick=()=>{state='menu';ui.over.classList.add('hidden');ui.start.classList.remove('hidden');impacts=[];hazards=[];warnings=[];floatingTexts=[];particles=[]};
 $('pause').onclick=pauseGame;
+$('audioPreview').onclick=async()=>{
+ const button=$('audioPreview');
+ const status=$('audioStatus');
+ button.disabled=true;
+ audioOn=true;
+ ui.mute.textContent='♫ 声音：开';
+ status.textContent='正在启用声音…';
+ try{
+   const ready=await Promise.race([unlockAudio(),new Promise(resolve=>setTimeout(()=>resolve(false),1500))]);
+   if(!ready){status.textContent='声音未启用。请检查浏览器标签页是否静音。';return}
+   if(state!=='menu')return;
+   status.textContent='试听顺序：箭雨 → 火箭 → 受击';
+   cue('ashe');
+   setTimeout(()=>{if(state==='menu')cue('rocket')},450);
+   setTimeout(()=>{if(state==='menu')cue('hurt')},950);
+ }finally{button.disabled=false}
+};
 ui.mute.onclick=()=>{audioOn=!audioOn;ui.mute.textContent=audioOn?'♫ 声音：开':'♫ 声音：关';if(!audioOn){
    musicStop();
    if(masterBus)masterBus.gain.setTargetAtTime(0,audioCtx.currentTime,.012);
  }else{
-   unlockAudio();
-   if(state==='playing')musicStart();
+   unlockAudio().then(ready=>{if(ready&&state==='playing')musicStart()});
  }};
 window.addEventListener('blur',()=>{if(state==='playing')pauseGame()});
 updateHud();requestAnimationFrame(loop);
