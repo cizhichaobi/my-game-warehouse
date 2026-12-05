@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#173b2b">
+<title>提莫峡谷大冒险 V1.3 · Teemo Rift Survival</title>
+<style>
+:root{color-scheme:dark;--gold:#e9c875;--gold2:#fff0b5;--forest:#10291f;--jade:#28543b;--cream:#fff4d6}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#294a39 0%,#101c18 68%,#080f0d 100%);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none}
+body{display:flex;align-items:center;justify-content:center}
+#shell{height:min(100dvh, min(177.78vw, 900px));width:min(100vw,56.25dvh);aspect-ratio:9/16;position:relative;overflow:hidden;background:#234d35;box-shadow:0 0 0 1px #d7bd6a55,0 0 0 5px #14251d,0 18px 65px #000b}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;inset:0;pointer-events:none;color:white;text-shadow:0 2px 4px #102217}
+.hudtop{position:absolute;top:3.3%;left:4.5%;right:4.5%;display:flex;justify-content:space-between;align-items:flex-start}
+.pill{background:linear-gradient(145deg,#142b22ed,#0c1c17e8);border:1px solid #d9bd6c99;border-radius:11px;padding:7px 11px;backdrop-filter:blur(7px);font-weight:850;box-shadow:inset 0 1px #fff2,0 4px 12px #07130dbb}
+#hearts{font-size:clamp(15px,4.4vw,23px);letter-spacing:2px;color:#ff777c}
+#score{font-size:clamp(13px,3.6vw,19px);color:#ffe39a;text-align:right}
+#time{font-size:11px;color:#dce8c8;text-align:right;margin-top:2px}
+#pause{pointer-events:auto;border:1px solid #d9bd6c99;background:linear-gradient(145deg,#183a2b,#0e2119);color:#f8e7b0;border-radius:11px;padding:8px 11px;font-size:15px;font-weight:900;box-shadow:inset 0 1px #fff2,0 4px 12px #07130dbb}
+#tip{position:absolute;bottom:3%;left:0;right:0;text-align:center;font-size:11px;color:#f5edc8;text-shadow:0 2px 4px #102217,0 0 8px #102217}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:7%;background:radial-gradient(ellipse at center,#173b2bcc 0%,#07150fdc 78%);backdrop-filter:blur(5px)}
+.panel{position:relative;width:100%;border:1px solid #e8cc7a;border-radius:19px;padding:23px 18px 21px;text-align:center;background:linear-gradient(155deg,#315f45f7 0%,#1a3b2cf8 54%,#10291ff9 100%);box-shadow:inset 0 0 0 3px #f3df9a19,inset 0 1px #fff5,0 18px 48px #000a}
+.panel:before,.panel:after{content:"";position:absolute;left:13px;right:13px;height:1px;background:linear-gradient(90deg,transparent,#e8cc7a99,transparent)}
+.panel:before{top:8px}.panel:after{bottom:8px}
+.logo{font-family:Georgia,"Noto Serif",serif;font-size:clamp(25px,7vw,38px);font-weight:1000;line-height:1.12;color:#ffe8a0;letter-spacing:1px;text-shadow:0 2px 0 #8e5d2b,0 4px 0 #56391e,0 7px 15px #0009}
+.subtitle{color:#dce9c8;font-size:10px;font-weight:800;letter-spacing:2.5px;margin:9px 0 17px}
+.teemo{font-size:64px;line-height:1.25;filter:drop-shadow(0 7px 5px #07170e)}
+.teemo-badge{width:112px;height:112px;margin:0 auto 7px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#83b76b,#315d3b 68%,#173322);border:2px solid #e8ca76;box-shadow:0 0 0 5px #e8ca7620,inset 0 3px 14px #ffffff33,0 9px 18px #06140c88}
+.teemo-badge svg{width:94px;height:94px;filter:drop-shadow(0 4px 3px #10221788)}
+.desc{color:#f0f3d9;font-size:13px;line-height:1.75;margin:8px 0 17px}
+button.action{width:100%;border:1px solid #fff0bd;border-radius:11px;padding:13px 15px;margin-top:9px;background:linear-gradient(#fff0b1,#e4b84e 60%,#c38a35);color:#3e2c12;font-size:16px;font-weight:950;letter-spacing:.3px;box-shadow:inset 0 1px #fff9,0 4px 0 #805323,0 8px 16px #07160f77;cursor:pointer}
+button.action:active{transform:translateY(2px);box-shadow:inset 0 1px #fff9,0 2px 0 #805323}
+button.secondary{background:linear-gradient(#315b43,#183727);color:#f5edce;border:1px solid #d6dfa399;box-shadow:inset 0 1px #fff2,0 4px 0 #0b2016}
+.smallrow{display:flex;gap:8px;margin-top:8px}
+.smallrow button{flex:1}
+.stats{display:flex;justify-content:space-around;color:#fff1bd;font-size:12px;margin:12px 0;padding:10px 4px;border-top:1px solid #e8cc7a55;border-bottom:1px solid #e8cc7a55;background:#0d251b55}
+.hidden{display:none!important}
+#mute{position:absolute;right:5%;bottom:8%;pointer-events:auto;background:linear-gradient(145deg,#183a2b,#0e2119);color:#f7e8b7;border:1px solid #d9bd6c99;border-radius:50px;padding:8px 12px;font-size:12px;font-weight:800;box-shadow:0 4px 12px #07130d88}
+@media(min-width:700px){#shell{border:1px solid #d9bd6c88;border-radius:17px}}
+</style>
+</head>
+<body>
+<div id="shell">
+<canvas id="game" width="450" height="800" aria-label="提莫躲避游戏"></canvas>
+<div id="hud">
+ <div class="hudtop">
+  <div class="pill" id="hearts">♥ ♥ ♥</div>
+  <div style="display:flex;gap:7px;align-items:flex-start">
+   <div class="pill"><div id="score">得分 0</div><div id="time">生存 00:00</div></div>
+   <button id="pause" aria-label="暂停">Ⅱ</button>
+  </div>
+ </div>
+ <div id="tip">电脑：WASD / 方向键　·　手机：手指拖动</div>
+</div>
+<button id="mute">♫ 声音：开</button>
+
+<div class="overlay" id="start">
+ <div class="panel">
+  <div class="teemo-badge" aria-label="Q版提莫头像">
+ <svg viewBox="0 0 120 120" role="img" aria-hidden="true">
+  <ellipse cx="60" cy="105" rx="35" ry="7" fill="#102b1d" opacity=".35"/>
+  <path d="M29 54 Q23 23 58 15 Q93 12 96 53 Q65 65 29 54Z" fill="#315f36" stroke="#203e2b" stroke-width="3"/>
+  <path d="M31 48 Q40 23 62 23 Q84 22 94 49 Q63 60 31 48Z" fill="#78a94e"/>
+  <path d="M29 53 Q60 42 98 53 Q91 65 61 65 Q36 63 29 53Z" fill="#a8c86c" stroke="#e0cf83" stroke-width="2"/>
+  <path d="M61 23 Q77 1 88 15 Q81 29 61 29Z" fill="#d8df8d" stroke="#5b8042" stroke-width="2"/>
+  <ellipse cx="60" cy="70" rx="31" ry="30" fill="#e7b77c" stroke="#a96f49" stroke-width="2"/>
+  <path d="M32 62 Q18 49 18 70 Q22 86 39 81Z" fill="#c98b59" stroke="#965f3c" stroke-width="2"/>
+  <path d="M88 62 Q102 49 102 70 Q98 86 81 81Z" fill="#c98b59" stroke="#965f3c" stroke-width="2"/>
+  <path d="M25 59 Q60 49 95 59" stroke="#513b27" stroke-width="6" fill="none"/>
+  <circle cx="47" cy="63" r="12" fill="#d8b75f"/><circle cx="73" cy="63" r="12" fill="#d8b75f"/>
+  <circle cx="47" cy="63" r="9" fill="#c9f0e3" stroke="#6b5232" stroke-width="2"/><circle cx="73" cy="63" r="9" fill="#c9f0e3" stroke="#6b5232" stroke-width="2"/>
+  <circle cx="49" cy="63" r="4" fill="#527b63"/><circle cx="75" cy="63" r="4" fill="#527b63"/>
+  <circle cx="45" cy="59" r="2.5" fill="#fff"/><circle cx="71" cy="59" r="2.5" fill="#fff"/>
+  <path d="M54 83 Q60 89 67 82" stroke="#85513b" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+ </svg>
+</div>
+  <div class="logo">提莫峡谷大冒险</div>
+  <div class="subtitle">TEEMO RIFT SURVIVAL · SCOUT EDITION V1.3</div>
+  <div class="desc">召唤师峡谷危险四伏！<br>躲开飞来的技能，尽可能坚持更久。<br>贴身闪避还能获得额外分数！<br>你有 <b>3</b> 颗心，准备好出发了吗？</div>
+  <div class="stats"><span>♥ 3条生命</span><span>✦ 险躲加分</span><span>⌁ 难度递增</span></div>
+  <button class="action" id="startBtn">开始游戏</button>
+  <div style="color:#dbe7c8aa;font-size:10px;margin-top:14px">移动：WASD / 方向键 / 触屏拖动</div>
+ </div>
+</div>
+<div class="overlay hidden" id="paused">
+ <div class="panel"><div class="logo">暂　停</div><div class="desc">峡谷暂时安全，休息一下吧。</div>
+ <button class="action" id="resumeBtn">继续游戏</button><button class="action secondary" id="restartPause">重新开始</button>
+ </div>
+</div>
+<div class="overlay hidden" id="over">
+ <div class="panel"><div class="teemo">💫</div><div class="logo">挑战结束</div><div class="subtitle">GOOD TRY, SCOUT!</div>
+ <div class="stats"><span id="finalScore">得分 0</span><span id="bestScore">最高分 0</span></div>
+ <div class="desc" id="survived">你在峡谷坚持了 0 秒</div>
+ <button class="action" id="againBtn">再玩一次</button><button class="action secondary" id="homeBtn">返回大厅</button>
+ </div>
+</div>
+</div>
+<script>
+// V1.3: moving Teemo animation, close-dodge bonus, survival milestones and luminous projectile trails.
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const W=450,H=800;
+const $=id=>document.getElementById(id);
+const ui={start:$('start'),paused:$('paused'),over:$('over'),hearts:$('hearts'),score:$('score'),time:$('time'),mute:$('mute')};
+let state='menu',last=0,elapsed=0,score=0,bonusScore=0,hp=3,invuln=0,spawnTimer=0,warningTimer=0,shake=0,milestoneIndex=0;
+let hazards=[],particles=[],warnings=[],floatingTexts=[],keys={},pointer=null,audioOn=true,audioCtx=null,bgmTimer=null,best=Number(localStorage.getItem('teemoBest')||0);
+const player={x:W/2,y:H-145,r:22,speed:260,tx:W/2,ty:H-145,moving:false,facing:1};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rand=(a,b)=>a+Math.random()*(b-a);
+function sound(freq=440,dur=.08,type='sine',vol=.035){
+ if(!audioOn)return;
+ try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();
+ const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur);
+ }catch(e){}
+}
+function musicStart(){if(!audioOn||bgmTimer)return;let n=0;bgmTimer=setInterval(()=>{if(state!=='playing'||!audioOn)return;const notes=[392,494,587,494,440,587,659,587];sound(notes[n++%notes.length],.22,'triangle',.012)},440)}
+function musicStop(){if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null}}
+function format(t){let s=Math.floor(t);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function updateHud(){ui.hearts.textContent=Array.from({length:3},(_,i)=>i<hp?'♥':'♡').join(' ');ui.score.textContent='得分 '+score;ui.time.textContent='生存 '+format(elapsed)}
+function floatText(x,y,text,color='#ffe6a0',life=0.95){floatingTexts.push({x,y,text,color,life,maxLife:life,vy:-34})}
+function milestoneCheck(){const marks=[30,60,90,120,180,240,300];while(milestoneIndex<marks.length&&elapsed>=marks[milestoneIndex]){const s=marks[milestoneIndex];floatText(W/2,H*.34,`坚持 ${s} 秒！`,'#fff0ad',1.45);sound(660,.12,'triangle',.025);milestoneIndex++}}
+function startGame(){
+ state='playing';elapsed=0;score=0;bonusScore=0;hp=3;invuln=0;spawnTimer=.6;milestoneIndex=0;hazards=[];particles=[];warnings=[];floatingTexts=[];player.x=W/2;player.y=H-145;player.tx=player.x;player.ty=player.y;player.moving=false;player.facing=1;
+ ui.start.classList.add('hidden');ui.paused.classList.add('hidden');ui.over.classList.add('hidden');updateHud();musicStart();last=performance.now();
+}
+function pauseGame(){if(state!=='playing')return;state='paused';ui.paused.classList.remove('hidden');musicStop()}
+function resumeGame(){if(state!=='paused')return;state='playing';ui.paused.classList.add('hidden');last=performance.now();musicStart()}
+function endGame(){state='over';musicStop();sound(150,.35,'sawtooth',.05);best=Math.max(best,score);localStorage.setItem('teemoBest',best);$('finalScore').textContent='得分 '+score;$('bestScore').textContent='最高分 '+best;$('survived').textContent='你在峡谷坚持了 '+format(elapsed);ui.over.classList.remove('hidden')}
+function spawnHazard(){
+ const t=elapsed;
+ const kind=t<20?'lux':t<40?(Math.random()<.55?'lux':'ez'):t<60?(['lux','ez','rocket'][Math.floor(Math.random()*3)]):(['lux','ez','rocket','brand'][Math.floor(Math.random()*4)]);
+ const edge=Math.random();
+ let x,y,vx,vy,r,speed;
+ // 技能在发射瞬间锁定提莫当前位置，随后沿该方向飞行（不会持续追踪，保留走位躲避空间）
+ if(kind==='brand'){
+   // 布兰德地面预警也瞄准提莫当前所在位置
+   x=clamp(player.x+rand(-34,34),55,W-55);
+   y=clamp(player.y+rand(-34,34),180,H-190);
+   warnings.push({x,y,r:rand(42,57),life:1.05});return;
+ }
+ if(edge<.72){x=rand(28,W-28);y=-35}
+ else if(Math.random()<.5){x=-35;y=rand(90,H-220)}
+ else{x=W+35;y=rand(90,H-220)}
+ const dx=player.x-x,dy=player.y-y;
+ const len=Math.hypot(dx,dy)||1;
+ vx=dx/len;vy=dy/len;
+ // 前20秒速度提升至原来的3倍；之后按原有节奏逐步增加
+ const earlyBoost=t<20?3:1;
+ speed=((kind==='rocket'?150:kind==='ez'?235:185)+Math.min(150,t*1.35))*earlyBoost;
+ r=kind==='rocket'?27:kind==='ez'?13:17;
+ vx=vx*speed;vy=vy*speed;
+ hazards.push({kind,x,y,vx,vy,r,angle:Math.atan2(vy,vx),life:0,trailTimer:0,prevDist:Math.hypot(player.x-x,player.y-y),nearMissed:false});
+}
+function hit(){
+ if(invuln>0)return;
+ hp--;invuln=1.05;shake=.22;sound(115,.18,'square',.045);
+ for(let i=0;i<12;i++)particles.push({x:player.x,y:player.y,vx:rand(-120,120),vy:rand(-120,120),life:.5,color:'#ffdf8a'});
+ updateHud();if(hp<=0)endGame();
+}
+function circleHit(a,b){const dx=a.x-b.x,dy=a.y-b.y;return dx*dx+dy*dy<(a.r+b.r)*(a.r+b.r)*.72}
+function update(dt){
+ if(state!=='playing')return;
+ elapsed+=dt;score=Math.floor(elapsed)+bonusScore;invuln=Math.max(0,invuln-dt);shake=Math.max(0,shake-dt);
+ const level=Math.min(1.8,elapsed/75);
+ const oldX=player.x,oldY=player.y;
+ let dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);
+ let dy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
+ if(dx||dy){const l=Math.hypot(dx,dy);player.x+=dx/l*player.speed*dt;player.y+=dy/l*player.speed*dt;player.tx=player.x;player.ty=player.y}
+ else if(pointer){player.tx=pointer.x;player.ty=pointer.y;const px=player.tx-player.x,py=player.ty-player.y,d=Math.hypot(px,py);if(d>2){const step=Math.min(d,player.speed*1.3*dt);player.x+=px/d*step;player.y+=py/d*step}}
+ player.x=clamp(player.x,28,W-28);player.y=clamp(player.y,75,H-50);
+ const moveX=player.x-oldX,moveY=player.y-oldY;
+ player.moving=Math.hypot(moveX,moveY)>0.5;
+ if(moveX>.25)player.facing=1;else if(moveX<-.25)player.facing=-1;
+ spawnTimer-=dt;if(spawnTimer<=0){spawnHazard();spawnTimer=Math.max(.08,1.05-elapsed*.008)*(elapsed<20?1/3:1)*rand(.72,1.22)}
+ hazards.forEach(h=>{
+   h.x+=h.vx*dt;h.y+=h.vy*dt;h.life+=dt;
+   h.trailTimer=(h.trailTimer||0)-dt;
+   if(h.trailTimer<=0){
+     const colors={lux:'#b9efff',ez:'#63d9ff',rocket:'#ffad55'};
+     particles.push({x:h.x-h.vx*.018,y:h.y-h.vy*.018,vx:-h.vx*.035+rand(-8,8),vy:-h.vy*.035+rand(-8,8),life:.2,color:colors[h.kind]||'#fff',size:rand(2,4)});
+     h.trailTimer=.055;
+   }
+ });
+ hazards=hazards.filter(h=>h.x>-90&&h.x<W+90&&h.y>-100&&h.y<H+100);
+ warnings.forEach(w=>w.life-=dt);
+ warnings=warnings.filter(w=>w.life>0);
+ for(const w of warnings){if(w.life<.18&&circleHit({x:player.x,y:player.y,r:player.r*.75},{x:w.x,y:w.y,r:w.r*.8})){hit();w.life=0}}
+ for(const h of hazards){
+   const d=Math.hypot(player.x-h.x,player.y-h.y);
+   const hitRadius=(player.r*.72+h.r)*Math.sqrt(.72);
+   if(d<hitRadius){hit();h.x=-9999;continue}
+   // Award a small bonus only after a projectile has passed close by.
+   if(!h.nearMissed&&h.prevDist!==undefined&&d>h.prevDist&&h.prevDist<hitRadius+20&&d<hitRadius+48){
+     h.nearMissed=true;bonusScore+=3;score=Math.floor(elapsed)+bonusScore;
+     floatText(h.x,h.y-10,'险躲 +3','#fff0a8',.85);sound(760,.055,'sine',.012);
+   }
+   h.prevDist=d;
+ }
+ particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt});particles=particles.filter(p=>p.life>0);
+ floatingTexts.forEach(p=>{p.y+=p.vy*dt;p.life-=dt});floatingTexts=floatingTexts.filter(p=>p.life>0);
+ milestoneCheck();
+ score=Math.floor(elapsed)+bonusScore;
+ updateHud();
+}
+function rounded(x,y,w,h,r,fill){ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function drawMap(){
+ // Saturated, hand-painted cartoon Summoner's Rift ground
+ const ground=ctx.createLinearGradient(0,0,W,H);
+ ground.addColorStop(0,'#4b8050');ground.addColorStop(.48,'#376c43');ground.addColorStop(1,'#244f35');
+ ctx.fillStyle=ground;ctx.fillRect(0,0,W,H);
+
+ // Soft terrain light and mossy patches
+ for(let i=0;i<95;i++){
+   const x=randStatic(i+5,0,W),y=randStatic(i+19,0,H),r=randStatic(i+31,12,46);
+   const g=ctx.createRadialGradient(x,y,1,x,y,r);
+   g.addColorStop(0,i%2?'#a4bd68':'#7eaa5b');g.addColorStop(1,'#4a824b00');
+   ctx.globalAlpha=.14;ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+ }
+ ctx.globalAlpha=1;
+
+ // River winding along the left side with layered banks
+ ctx.save();
+ ctx.lineCap='round';ctx.lineJoin='round';
+ ctx.strokeStyle='#254c3e';ctx.lineWidth=126;ctx.beginPath();
+ ctx.moveTo(-65,80);ctx.bezierCurveTo(115,130,5,260,94,360);ctx.bezierCurveTo(165,450,5,550,75,850);ctx.stroke();
+ ctx.strokeStyle='#b0a77a';ctx.lineWidth=111;ctx.stroke();
+ ctx.strokeStyle='#4a9c9a';ctx.lineWidth=96;ctx.stroke();
+ ctx.strokeStyle='#75c5b2';ctx.lineWidth=3;ctx.globalAlpha=.45;ctx.setLineDash([13,18]);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+ for(let i=0;i<17;i++){
+   const x=randStatic(i+90,4,145),y=randStatic(i+120,70,760);
+   ctx.strokeStyle='#b4e4c7';ctx.globalAlpha=.22;ctx.lineWidth=2;
+   ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+18,y-6,x+35,y+2);ctx.stroke();
+ }
+ ctx.restore();ctx.globalAlpha=1;
+
+ // Main pale stone lane, layered like a MOBA map
+ const lane=()=>{
+   ctx.beginPath();ctx.moveTo(-55,690);
+   ctx.bezierCurveTo(95,610,285,610,505,475);
+   ctx.bezierCurveTo(550,420,345,300,210,185);
+   ctx.bezierCurveTo(145,130,205,55,300,-40);
+ };
+ ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+ ctx.strokeStyle='#1d432f';ctx.lineWidth=128;lane();ctx.stroke();
+ ctx.strokeStyle='#7d8668';ctx.lineWidth=116;lane();ctx.stroke();
+ const stone=ctx.createLinearGradient(0,180,360,730);
+ stone.addColorStop(0,'#d0c59a');stone.addColorStop(.5,'#b8b18a');stone.addColorStop(1,'#8f9874');
+ ctx.strokeStyle=stone;ctx.lineWidth=101;lane();ctx.stroke();
+ ctx.strokeStyle='#e4d7ad';ctx.lineWidth=3;ctx.globalAlpha=.65;ctx.setLineDash([3,18]);lane();ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+ // Decorative paving seams
+ for(let i=0;i<24;i++){
+   const x=randStatic(i+201,15,W-15),y=randStatic(i+251,120,H-80);
+   ctx.globalAlpha=.19;ctx.strokeStyle=i%2?'#f4e5b8':'#53684d';ctx.lineWidth=1.5;
+   ctx.beginPath();ctx.moveTo(x-7,y-3);ctx.lineTo(x+8,y+3);ctx.stroke();
+ }
+ ctx.restore();ctx.globalAlpha=1;
+
+ // Brush clusters: dark base + layered leaves
+ for(let i=0;i<22;i++){
+   const x=randStatic(i+301,8,W-8),y=randStatic(i+351,45,H-45),r=randStatic(i+371,15,29);
+   ctx.fillStyle='#173e2b';ctx.beginPath();ctx.ellipse(x,y+5,r*1.18,r*.75,0,0,Math.PI*2);ctx.fill();
+   for(let j=0;j<5;j++){
+     const a=j*Math.PI*2/5,xx=x+Math.cos(a)*r*.45,yy=y+Math.sin(a)*r*.35;
+     ctx.fillStyle=j%2?'#397b42':'#4c914b';ctx.beginPath();ctx.ellipse(xx,yy,r*.48,r*.34,a,0,Math.PI*2);ctx.fill();
+     ctx.fillStyle='#8bbd60';ctx.globalAlpha=.55;ctx.beginPath();ctx.ellipse(xx-r*.12,yy-r*.1,r*.18,r*.1,a,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+   }
+ }
+ // Grass blades and tiny flowers
+ for(let i=0;i<145;i++){
+   const x=randStatic(i+401,5,W-5),y=randStatic(i+451,8,H-8),h=randStatic(i+471,4,11);
+   ctx.strokeStyle=i%3?'#a6c96d':'#d0d77d';ctx.globalAlpha=.36;ctx.lineWidth=1.5;
+   ctx.beginPath();ctx.moveTo(x,y+4);ctx.quadraticCurveTo(x-3,y-h*.5,x-2,y-h);ctx.moveTo(x+2,y+4);ctx.quadraticCurveTo(x+5,y-h*.6,x+4,y-h);ctx.stroke();
+   if(i%19===0){ctx.fillStyle='#f4df9b';ctx.beginPath();ctx.arc(x,y-5,2.2,0,Math.PI*2);ctx.fill()}
+ }
+ ctx.globalAlpha=1;
+
+ // Ancient rune stones and lane-side lanterns
+ for(let i=0;i<7;i++){
+   const x=randStatic(i+511,35,W-35),y=randStatic(i+551,90,H-90);
+   ctx.fillStyle='#1b3d2d88';ctx.beginPath();ctx.ellipse(x+3,y+8,17,9,0,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#777f69';ctx.beginPath();ctx.roundRect(x-12,y-9,24,18,5);ctx.fill();
+   ctx.strokeStyle='#d0bd86';ctx.lineWidth=2;ctx.stroke();
+   ctx.fillStyle='#a6bb7b';ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill();
+ }
+ // Edge vignette and ornate boundary
+ const vignette=ctx.createRadialGradient(W/2,H/2,210,W/2,H/2,510);
+ vignette.addColorStop(0,'#06180a00');vignette.addColorStop(1,'#07180d66');
+ ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle='#e2d18a66';ctx.lineWidth=3;ctx.strokeRect(5,5,W-10,H-10);
+ ctx.strokeStyle='#183c2b';ctx.lineWidth=1;ctx.strokeRect(10,10,W-20,H-20);
+}
+function randStatic(n,a,b){let v=Math.sin(n*127.1)*43758.5453;v-=Math.floor(v);return a+v*(b-a)}
+function drawTeemo(x,y){
+ const t=performance.now()/1000;
+ const bob=player.moving?Math.sin(t*14)*2.8:Math.sin(t*3)*1.0;
+ const step=player.moving?Math.sin(t*14)*2.4:0;
+ ctx.save();ctx.translate(x,y+bob);ctx.scale(player.facing||1,1);
+ // Soft ground shadow and little boot prints
+ ctx.fillStyle='#102b1d88';ctx.beginPath();ctx.ellipse(0,25,28,10,0,0,Math.PI*2);ctx.fill();
+ // Boots with golden trim
+ rounded(-17,11+step,14,15,6,'#74442c');rounded(4,11-step,14,15,6,'#74442c');
+ ctx.fillStyle='#d6a34d';ctx.fillRect(-16,12+step,12,3);ctx.fillRect(5,12-step,12,3);
+ // Compact body and green scout tunic
+ const body=ctx.createLinearGradient(-18,-5,18,16);body.addColorStop(0,'#f1d19a');body.addColorStop(.55,'#c98b55');body.addColorStop(1,'#875337');
+ ctx.fillStyle=body;ctx.beginPath();ctx.ellipse(0,2,19,22,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#4e8b4b';ctx.beginPath();ctx.moveTo(-16,-7);ctx.quadraticCurveTo(0,-1,16,-7);ctx.lineTo(14,12);ctx.quadraticCurveTo(0,19,-14,12);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='#d6bd70';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-12,5);ctx.quadraticCurveTo(0,10,12,5);ctx.stroke();
+ // scarf flowing behind
+ ctx.fillStyle='#c94d43';ctx.beginPath();ctx.moveTo(-12,-5);ctx.quadraticCurveTo(-25,-2,-30,8);ctx.quadraticCurveTo(-19,7,-12,3);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#f18a60';ctx.beginPath();ctx.moveTo(-26,5);ctx.lineTo(-33,11);ctx.lineTo(-21,9);ctx.closePath();ctx.fill();
+ // ears
+ ctx.fillStyle='#bd8050';ctx.beginPath();ctx.ellipse(-18,-21,8,12,-.5,0,Math.PI*2);ctx.ellipse(18,-21,8,12,.5,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#f0c18a';ctx.beginPath();ctx.ellipse(-18,-21,4,7,-.5,0,Math.PI*2);ctx.ellipse(18,-21,4,7,.5,0,Math.PI*2);ctx.fill();
+ // oversized face
+ const face=ctx.createRadialGradient(-7,-30,2,0,-18,25);face.addColorStop(0,'#f7d5a0');face.addColorStop(1,'#d69b65');
+ ctx.fillStyle=face;ctx.beginPath();ctx.arc(0,-19,22,0,Math.PI*2);ctx.fill();
+ // goggles strap and golden rims
+ ctx.strokeStyle='#5a3c25';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-23,-28);ctx.lineTo(23,-28);ctx.stroke();
+ for(const side of [-1,1]){
+   ctx.fillStyle='#d6b85f';ctx.beginPath();ctx.arc(side*9,-26,8.5,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#b9e4d0';ctx.beginPath();ctx.arc(side*9,-26,6.3,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#527a65';ctx.beginPath();ctx.arc(side*9+1,-26,2.8,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(side*9-1,-29,1.7,0,Math.PI*2);ctx.fill();
+ }
+ // smile below goggles
+ ctx.strokeStyle='#805039';ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(0,-12,5,.2,Math.PI-.2);ctx.stroke();
+ // iconic scout hat
+ ctx.fillStyle='#315f36';ctx.beginPath();ctx.moveTo(-25,-34);ctx.quadraticCurveTo(-22,-56,-3,-59);ctx.quadraticCurveTo(18,-60,26,-36);ctx.quadraticCurveTo(4,-29,-25,-34);ctx.fill();
+ ctx.fillStyle='#76a84d';ctx.beginPath();ctx.moveTo(-24,-37);ctx.quadraticCurveTo(-18,-53,0,-55);ctx.quadraticCurveTo(18,-54,24,-37);ctx.quadraticCurveTo(0,-31,-24,-37);ctx.fill();
+ ctx.fillStyle='#a4c968';ctx.beginPath();ctx.ellipse(0,-36,30,7,0,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#e0cf83';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,-36,27,4,0,0,Math.PI*2);ctx.stroke();
+ // feather badge
+ ctx.fillStyle='#d7dc8b';ctx.beginPath();ctx.moveTo(4,-53);ctx.quadraticCurveTo(18,-72,24,-61);ctx.quadraticCurveTo(16,-55,4,-53);ctx.fill();
+ ctx.strokeStyle='#658a46';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(5,-53);ctx.lineTo(21,-62);ctx.stroke();
+ // blowgun
+ ctx.strokeStyle='#60452a';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(15,-2);ctx.lineTo(32,-13);ctx.stroke();
+ ctx.strokeStyle='#d8b36a';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(18,-4);ctx.lineTo(29,-11);ctx.stroke();
+ ctx.restore();
+}
+function drawHazard(h){
+ ctx.save();ctx.translate(h.x,h.y);ctx.rotate(h.angle);
+ if(h.kind==='lux'){
+   // Lux-like golden/blue binding orb with luminous trail and orbit rings
+   const trail=ctx.createLinearGradient(-42,0,12,0);trail.addColorStop(0,'#a9eaff00');trail.addColorStop(1,'#9ce8ffbb');
+   ctx.fillStyle=trail;ctx.beginPath();ctx.moveTo(-43,-5);ctx.quadraticCurveTo(-18,-12,5,-8);ctx.lineTo(7,8);ctx.quadraticCurveTo(-20,12,-43,5);ctx.closePath();ctx.fill();
+   ctx.shadowColor='#9de8ff';ctx.shadowBlur=22;
+   const orb=ctx.createRadialGradient(-4,-4,1,0,0,13);orb.addColorStop(0,'#ffffff');orb.addColorStop(.35,'#d8fbff');orb.addColorStop(.72,'#7ddaff');orb.addColorStop(1,'#4c8fe0');
+   ctx.fillStyle=orb;ctx.beginPath();ctx.arc(0,0,12,0,Math.PI*2);ctx.fill();
+   ctx.shadowBlur=0;ctx.strokeStyle='#fff1b1';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,17,6,0,0,Math.PI*2);ctx.stroke();
+   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-3,-4,3,0,Math.PI*2);ctx.fill();
+ }else if(h.kind==='ez'){
+   // Ezreal-style blue arcane bolt
+   ctx.shadowColor='#45caff';ctx.shadowBlur=19;
+   const bolt=ctx.createLinearGradient(-28,0,20,0);bolt.addColorStop(0,'#1a69c9');bolt.addColorStop(.55,'#40c9ff');bolt.addColorStop(1,'#e8ffff');
+   ctx.fillStyle=bolt;ctx.beginPath();ctx.moveTo(24,0);ctx.lineTo(-10,-10);ctx.lineTo(-4,-3);ctx.lineTo(-25,-1);ctx.lineTo(-5,3);ctx.lineTo(-12,11);ctx.closePath();ctx.fill();
+   ctx.shadowBlur=0;ctx.strokeStyle='#c8f5ff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(17,0);ctx.stroke();
+   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(7,0,3,0,Math.PI*2);ctx.fill();
+ }else{
+   // Jinx-like cartoon rocket with fins and a bright exhaust
+   ctx.shadowColor='#ff6b32';ctx.shadowBlur=19;
+   const flame=ctx.createLinearGradient(-42,0,-15,0);flame.addColorStop(0,'#fff4a1');flame.addColorStop(.5,'#ff9b35');flame.addColorStop(1,'#ef492c00');
+   ctx.fillStyle=flame;ctx.beginPath();ctx.moveTo(-42,0);ctx.quadraticCurveTo(-26,-12,-14,-7);ctx.lineTo(-14,7);ctx.quadraticCurveTo(-26,12,-42,0);ctx.fill();
+   const body=ctx.createLinearGradient(0,-13,0,13);body.addColorStop(0,'#ffcf78');body.addColorStop(.45,'#e95a3e');body.addColorStop(1,'#9e2930');
+   ctx.fillStyle=body;ctx.beginPath();ctx.moveTo(25,0);ctx.quadraticCurveTo(9,-13,-19,-9);ctx.lineTo(-25,-5);ctx.lineTo(-25,5);ctx.lineTo(-19,9);ctx.quadraticCurveTo(9,13,25,0);ctx.fill();
+   ctx.fillStyle='#ffe6a0';ctx.beginPath();ctx.arc(7,0,5,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#a52f32';ctx.beginPath();ctx.moveTo(-16,-7);ctx.lineTo(-28,-17);ctx.lineTo(-25,-2);ctx.closePath();ctx.fill();
+   ctx.beginPath();ctx.moveTo(-16,7);ctx.lineTo(-28,17);ctx.lineTo(-25,2);ctx.closePath();ctx.fill();
+   ctx.strokeStyle='#ffe4a0';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-9,-7);ctx.lineTo(-9,7);ctx.stroke();
+ }
+ ctx.restore();
+}
+function draw(){
+ ctx.save();if(shake>0)ctx.translate(randStatic(performance.now(),-4,4),randStatic(performance.now()+1,-4,4));
+ drawMap();
+ // danger ground warnings
+ for(const w of warnings){
+   const pulse=1+Math.sin(performance.now()/75)*.06;ctx.save();ctx.translate(w.x,w.y);ctx.scale(pulse,pulse);
+   const glow=ctx.createRadialGradient(0,0,5,0,0,w.r*1.25);glow.addColorStop(0,'#ffb34d88');glow.addColorStop(.65,'#ef4b2d55');glow.addColorStop(1,'#ef4b2d00');
+   ctx.fillStyle=glow;ctx.beginPath();ctx.arc(0,0,w.r*1.25,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#e83f2d55';ctx.strokeStyle='#ffd77c';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,w.r,0,Math.PI*2);ctx.fill();ctx.stroke();
+   ctx.strokeStyle='#ff9d4d';ctx.lineWidth=2;ctx.setLineDash([6,5]);ctx.beginPath();ctx.arc(0,0,w.r*.72,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+   ctx.fillStyle='#ffe8a4';ctx.font='900 16px Georgia';ctx.textAlign='center';ctx.fillText('!',0,6);ctx.restore()
+ }
+ hazards.forEach(drawHazard);
+ particles.forEach(p=>{ctx.globalAlpha=clamp(p.life*2,0,1);ctx.fillStyle=p.color;ctx.shadowColor=p.color;ctx.shadowBlur=7;ctx.beginPath();ctx.arc(p.x,p.y,p.size||3,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.globalAlpha=1});
+ if(invuln<=0||Math.floor(performance.now()/85)%2===0)drawTeemo(player.x,player.y);
+ floatingTexts.forEach(p=>{ctx.save();ctx.globalAlpha=clamp(p.life/p.maxLife,0,1);ctx.textAlign='center';ctx.font='900 18px system-ui';ctx.lineWidth=4;ctx.strokeStyle='#173322';ctx.strokeText(p.text,p.x,p.y);ctx.fillStyle=p.color;ctx.fillText(p.text,p.x,p.y);ctx.restore()});
+ // subtle arena frame
+ ctx.strokeStyle='#d9df9a55';ctx.lineWidth=7;ctx.strokeRect(4,4,W-8,H-8);
+ ctx.restore();
+}
+function loop(ts){const dt=Math.min((ts-last)/1000||0,.04);last=ts;if(state==='playing')update(dt);draw();requestAnimationFrame(loop)}
+document.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[e.key]=true;if(e.key==='Escape'){if(state==='playing')pauseGame();else if(state==='paused')resumeGame()}});
+document.addEventListener('keyup',e=>keys[e.key]=false);
+function point(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
+canvas.addEventListener('pointerdown',e=>{if(state!=='playing')return;pointer=point(e);canvas.setPointerCapture?.(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(pointer&&state==='playing')pointer=point(e)});
+canvas.addEventListener('pointerup',()=>pointer=null);canvas.addEventListener('pointercancel',()=>pointer=null);
+$('startBtn').onclick=startGame;$('againBtn').onclick=startGame;$('restartPause').onclick=startGame;$('resumeBtn').onclick=resumeGame;
+$('homeBtn').onclick=()=>{state='menu';ui.over.classList.add('hidden');ui.start.classList.remove('hidden');hazards=[];warnings=[];floatingTexts=[];particles=[]};
+$('pause').onclick=pauseGame;
+ui.mute.onclick=()=>{audioOn=!audioOn;ui.mute.textContent=audioOn?'♫ 声音：开':'♫ 声音：关';if(!audioOn)musicStop();else if(state==='playing')musicStart()};
+window.addEventListener('blur',()=>{if(state==='playing')pauseGame()});
+updateHud();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
