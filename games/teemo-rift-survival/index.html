@@ -117,7 +117,17 @@ let hazards=[],particles=[],warnings=[],floatingTexts=[],keys={},pointer=null,au
 const player={x:W/2,y:H-145,r:22,speed:260,tx:W/2,ty:H-145,moving:false,facing:1};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rand=(a,b)=>a+Math.random()*(b-a);
-let effectsBus, musicBus, masterBus, musicStep=0;
+let effectsBus, musicBus, masterBus, musicStep=0, noiseBuffer;
+const noiseCues={
+ ashe:[2300,720,.15,.16],
+ katarina:[3600,1050,.11,.13],
+ ez:[1750,680,.13,.08],
+ ziggs:[790,270,.10,.12],
+ rocket:[690,130,.31,.24],
+ burst:[820,110,.34,.28],
+ cageBurst:[1800,340,.26,.18],
+ hurt:[1050,180,.13,.24]
+};
 const audioCues={
  ashe:[[1750,690,.13,.07,'triangle'],[2600,1400,.18,.045,'sine']],
  katarina:[[1900,330,.12,.085,'triangle'],[2200,560,.10,.055,'triangle',.06]],
@@ -146,6 +156,10 @@ function unlockAudio(){
      const Audio=window.AudioContext||window.webkitAudioContext;
      if(!Audio)return;
      audioCtx=new Audio();
+     const samples=Math.ceil(audioCtx.sampleRate*.4);
+     noiseBuffer=audioCtx.createBuffer(1,samples,audioCtx.sampleRate);
+     const noise=noiseBuffer.getChannelData(0);
+     for(let i=0;i<samples;i++)noise[i]=Math.random()*2-1;
      masterBus=audioCtx.createGain();
      effectsBus=audioCtx.createGain();
      musicBus=audioCtx.createGain();
@@ -155,6 +169,7 @@ function unlockAudio(){
      musicBus.connect(compressor);
      compressor.connect(masterBus);
      masterBus.connect(audioCtx.destination);
+     effectsBus.gain.value=.82;
    }
    masterBus.gain.setTargetAtTime(1,audioCtx.currentTime,.012);
    if(audioCtx.state!=='running')audioCtx.resume().catch(()=>{});
@@ -176,13 +191,47 @@ function tone(bus, time, from, to, duration, volume, type, delay=0){
  oscillator.start(start);
  oscillator.stop(end);
 }
+function noiseSweep(bus,time,from,to,duration,volume){
+ const source=audioCtx.createBufferSource();
+ const filter=audioCtx.createBiquadFilter();
+ const gain=audioCtx.createGain();
+ const end=time+duration;
+ source.buffer=noiseBuffer;
+ filter.type='bandpass';
+ filter.Q.value=.72;
+ filter.frequency.setValueAtTime(from,time);
+ filter.frequency.exponentialRampToValueAtTime(to,end);
+ gain.gain.setValueAtTime(.0001,time);
+ gain.gain.exponentialRampToValueAtTime(volume,time+.007);
+ gain.gain.exponentialRampToValueAtTime(.0001,end);
+ source.connect(filter);
+ filter.connect(gain);
+ gain.connect(bus);
+ source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect()};
+ source.start(time);
+ source.stop(end);
+}
 const lastCue=new Map();
-function cue(name){
+let nextDodgeCue=0;
+function cue(name,x){
  if(!audioOn||audioCtx?.state!=='running')return;
  const now=audioCtx.currentTime;
  if(now-(lastCue.get(name)??-Infinity)<.095)return;
+ if(name==='dodge'){
+   if(now<nextDodgeCue)return;
+   nextDodgeCue=now+.24;
+ }
  lastCue.set(name,now);
- for(const voice of audioCues[name])tone(effectsBus,now,...voice);
+ let bus=effectsBus;
+ if(Number.isFinite(x)&&audioCtx.createStereoPanner){
+   bus=audioCtx.createStereoPanner();
+   bus.pan.value=clamp((x-player.x)/(W*.55),-.72,.72);
+   bus.connect(effectsBus);
+   const output=bus;
+   setTimeout(()=>output.disconnect(),700);
+ }
+ if(noiseCues[name])noiseSweep(bus,now,...noiseCues[name]);
+ for(const voice of audioCues[name])tone(bus,now,...voice);
 }
 function musicStart(){
  if(!audioOn||!musicBus||bgmTimer)return;
@@ -192,11 +241,11 @@ function musicStart(){
  bgmTimer=setInterval(()=>{
    if(state!=='playing'||audioCtx.state!=='running')return;
    const step=musicStep++%melody.length,note=melody[step],now=audioCtx.currentTime;
-   if(note)tone(musicBus,now,note,note,.43,.023,'triangle');
+   if(note)tone(musicBus,now,note,note,.43,.016,'triangle');
    if(step%4===0){
      const root=bass[step/4];
-     tone(musicBus,now,root,root,1.15,.03,'sine');
-     tone(musicBus,now,root*1.5,root*1.5,.72,.012,'sine');
+     tone(musicBus,now,root,root,1.15,.022,'sine');
+     tone(musicBus,now,root*1.5,root*1.5,.72,.009,'sine');
    }
  },285);
 }
@@ -210,7 +259,7 @@ function floatText(x,y,text,color='#ffe6a0',life=0.95){floatingTexts.push({x,y,t
 function milestoneCheck(){const marks=[30,60,90,120,180,240,300];while(milestoneIndex<marks.length&&elapsed>=marks[milestoneIndex]){const s=marks[milestoneIndex];floatText(W/2,H*.34,`坚持 ${s} 秒！`,'#fff0ad',1.45);cue('milestone');milestoneIndex++}}
 function startGame(){
  state='playing';elapsed=0;score=0;bonusScore=0;hp=3;invuln=0;spawnTimer=.18;milestoneIndex=0;openingIndex=0;impacts=[];hazards=[];particles=[];warnings=[];floatingTexts=[];player.x=W/2;player.y=H-145;player.tx=player.x;player.ty=player.y;player.moving=false;player.facing=1;
- ui.start.classList.add('hidden');ui.paused.classList.add('hidden');ui.over.classList.add('hidden');updateHud();unlockAudio();musicStep=0;lastCue.clear();musicStart();cue('start');last=performance.now();
+ ui.start.classList.add('hidden');ui.paused.classList.add('hidden');ui.over.classList.add('hidden');updateHud();unlockAudio();musicStep=0;lastCue.clear();nextDodgeCue=0;musicStart();cue('start');last=performance.now();
 }
 function pauseGame(){if(state!=='playing')return;state='paused';ui.paused.classList.remove('hidden');musicStop()}
 function resumeGame(){if(state!=='paused')return;state='playing';ui.paused.classList.add('hidden');last=performance.now();unlockAudio();musicStart()}
@@ -253,8 +302,8 @@ function spawnHazard(){
    warnings.push({kind,x,y,r:kind==='veigar'?rand(40,53):rand(43,58),life:kind==='veigar'?.92:1.02});cue(kind==='veigar'?'cage':'warning');
    return;
  }
- cue(kind);
  const p=spawnPoint();
+ cue(kind,p.x);
  const angle=Math.atan2(player.y-p.y,player.x-p.x);
  if(kind==='ashe'){
    // Volley: five arrows fan out toward the position Teemo occupied at cast time.
@@ -302,7 +351,7 @@ function update(dt){
  hazards.forEach(h=>{
    h.life+=dt;
    if(h.kind==='ahri'&&!h.returned&&h.life>=h.returnAt){
-     h.vx=-h.vx;h.vy=-h.vy;h.angle=Math.atan2(h.vy,h.vx);h.returned=true;cue('recall');
+     h.vx=-h.vx;h.vy=-h.vy;h.angle=Math.atan2(h.vy,h.vx);h.returned=true;cue('recall',h.x);
    }
    if(h.kind==='ziggs'){
      const previousBounces=h.bounces;
@@ -337,7 +386,7 @@ function update(dt){
    if(previousLife>=.18&&w.life<.18){
      w.ignited=true;
      impact(w.kind,w.x,w.y,w.r);
-     cue(w.kind==='veigar'?'cageBurst':'burst');
+     cue(w.kind==='veigar'?'cageBurst':'burst',w.x);
    }
  });
  warnings=warnings.filter(w=>w.life>0);
